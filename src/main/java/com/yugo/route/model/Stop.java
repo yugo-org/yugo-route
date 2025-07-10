@@ -4,12 +4,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import org.locationtech.jts.geom.Point;
 import java.util.UUID;
 
+import static org.geolatte.geom.GeometryType.*;
+
 @Entity
 @Table(name = "stops")
-@Data
+@Data @Getter @Setter
 @Schema(name = "Stop", description = "Physical bus stop")
 public class Stop {
     @Id
@@ -26,9 +30,10 @@ public class Stop {
     @Schema(description = "Human-readable name", requiredMode = Schema.RequiredMode.REQUIRED, example = "Ratnapark")
     private String name;
 
-    @Column(columnDefinition = "geography(Point,4326)")
-    @Schema(description = "WGS84 coordinates", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Column(columnDefinition = "geometry(Point,4326)", nullable = false)
+//    @Convert(converter = PointConverter.class)
     private Point location;
+
 
     @Positive
     @Schema(description = "Detection radius in meters", example = "100")
