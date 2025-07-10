@@ -34,6 +34,23 @@ public class GlobalExceptionHandler {
                     }
                 });
     }
+    @ExceptionHandler(NullValueException.class)
+    public ResponseEntity<ErrorResponse> handleNullValue(NullValueException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse() {
+                    @Override
+                    public HttpStatusCode getStatusCode() {
+                        return HttpStatus.BAD_REQUEST;
+                    }
+
+                    @Override
+                    public ProblemDetail getBody() {
+                        return ProblemDetail.forStatusAndDetail(
+                                HttpStatus.BAD_REQUEST, ex.getMessage());
+                    }
+                });
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
         return ResponseEntity
