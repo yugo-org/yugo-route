@@ -1,0 +1,11 @@
+stopCode,stopName,landmark,latitude,longitude,detectionRadius
+STP001,Ratnapark,Opp. Bhatbhateni,27.7059,85.3155,100
+STP002,Koteshwor,Koteshwor Chowk,27.6785,85.3453,100
+STP003,New Baneshwor,In front of BICC,27.6938,85.3374,100
+STP004,Tripureshwor,Near Stadium,27.6930,85.3140,100
+STP005,Sundhara,Opp. Kathmandu Mall,27.7010,85.3120,100
+STP006,Kalanki,Kalanki Chowk,27.6933,85.2823,100
+STP007,Balkhu,Opp. TU Gate,27.6781,85.3026,100
+STP008,Satdobato,Satdobato Chowk,27.6574,85.3225,100
+STP009,Pulchowk,Opp. Pulchowk Campus,27.6788,85.3175,100
+STP010,Jawalakhel,Near Zoo Entrance,27.6725,85.3167,100

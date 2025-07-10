@@ -2,13 +2,17 @@ package com.yugo.route.dto.response;
 
 
 import com.yugo.route.model.Stop;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.UUID;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class StopResponse {
     private UUID stopId;
     private String code;
