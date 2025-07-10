@@ -33,4 +33,26 @@ public class OpenApiConfig {
                 .pathsToMatch("/api/stops/**")
                 .build();
     }
+
+    @Bean
+    public GroupedOpenApi fareApi() {
+        return GroupedOpenApi.builder()
+                .group("fares")
+                .pathsToMatch("/api/fares/**")
+                .build();
+    }
+    @Bean
+    public GroupedOpenApi healthApi() {
+        return GroupedOpenApi.builder()
+                .group("health")
+                .pathsToMatch("/actuator/health/**")
+                .build();
+    }
+    @Bean
+    public GroupedOpenApi openApi() {
+        return GroupedOpenApi.builder()
+                .group("openapi")
+                .pathsToMatch("/docs/*")
+                .build();
+    }
 }
