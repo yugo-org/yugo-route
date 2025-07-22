@@ -2,7 +2,7 @@ package com.yugo.route.service;
 
 import com.yugo.route.dto.request.CreateRouteRequest;
 import com.yugo.route.dto.response.RouteResponse;
-import com.yugo.route.dto.response.StopResponse;
+import com.yugo.route.dto.response.StopResponseInternal;
 import com.yugo.route.model.Route;
 import com.yugo.route.repository.RouteRepository;
 import com.yugo.route.repository.RouteStopRepository;
@@ -43,9 +43,9 @@ public class RouteService {
                 .collect(Collectors.toList());
     }
 
-    public List<StopResponse> getRouteStops(UUID routeId) {
+    public List<StopResponseInternal> getRouteStops(UUID routeId) {
         return routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
-                .map(routeStop -> StopResponse.fromEntity(routeStop.getStop()))
+                .map(routeStop -> StopResponseInternal.fromEntity(routeStop.getStop()))
                 .collect(Collectors.toList());
     }
 }

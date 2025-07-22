@@ -1,6 +1,6 @@
 package com.yugo.route.service;
 
-import com.yugo.route.dto.response.StopResponse;
+import com.yugo.route.dto.response.StopResponseInternal;
 import com.yugo.route.model.Stop;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -17,7 +17,6 @@ import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.io.WKBReader;
 import org.springframework.jdbc.core.RowMapper;
 
-import java.sql.ResultSet;
 import java.sql.SQLException;
 
 @Service
@@ -66,11 +65,11 @@ public class StopService {
 
 
 
-    public List<StopResponse> getAllStops() {
+    public List<StopResponseInternal> getAllStops() {
         String sql = "SELECT * FROM stops";
         return namedParameterJdbcTemplate.query(
                 sql,
-                new BeanPropertyRowMapper<>(StopResponse.class)
+                new BeanPropertyRowMapper<>(StopResponseInternal.class)
         );
     }
     private static final RowMapper<Stop> stopRowMapper = (rs, rowNum) -> {

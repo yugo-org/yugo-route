@@ -13,14 +13,14 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class StopResponse {
+public class StopResponseInternal {
     private UUID stopId;
     private String code;
     private String name;
     private String landmark;
 
-    public static StopResponse fromEntity(Stop stop) {
-        return StopResponse.builder()
+    public static StopResponseInternal fromEntity(Stop stop) {
+        return StopResponseInternal.builder()
                 .stopId(stop.getStopId())
                 .code(stop.getCode())
                 .name(stop.getName())

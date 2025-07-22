@@ -1,6 +1,7 @@
 package com.yugo.route.controller;
 
-import com.yugo.route.dto.response.FareCalculation;
+import com.yugo.common.dto.route.FareCalculation;
+import com.yugo.common.enums.UserType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,9 +35,12 @@ public class FareController {
             @RequestParam
             @Parameter(name = "fromStopId", description = "UUID of the starting stop") UUID fromStopId,
             @RequestParam
-            @Parameter(name = "toStopId", description = "UUID of the destination stop") UUID toStopId) {
+            @Parameter(name = "toStopId", description = "UUID of the destination stop") UUID toStopId,
+            @RequestParam
+            @Parameter(name = "userType", description = "Type of user for fare calculation (e.g., regular, student, senior)")UserType userType
+            ) {
 
-        return fareService.calculateFare(routeId, fromStopId, toStopId);
+        return fareService.calculateFare(routeId, fromStopId, toStopId, userType);
     }
 
 
