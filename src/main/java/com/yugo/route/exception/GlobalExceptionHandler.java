@@ -1,6 +1,7 @@
 package com.yugo.route.exception;
 
 
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -56,7 +57,7 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse(
                         HttpStatus.BAD_REQUEST.value(),
                         "Validation failed: " + ex.getBindingResult().getAllErrors().stream()
-                                .map(error -> error.getDefaultMessage())
+                                .map(DefaultMessageSourceResolvable::getDefaultMessage)
                                 .collect(Collectors.joining(", "))
                 ));
     }
