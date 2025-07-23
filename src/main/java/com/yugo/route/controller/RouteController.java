@@ -3,6 +3,7 @@ package com.yugo.route.controller;
 
 import com.yugo.route.dto.request.CreateRouteRequest;
 import com.yugo.route.dto.response.RouteResponse;
+import com.yugo.route.dto.response.StopResponseInternal;
 import com.yugo.route.service.RouteService;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -42,4 +43,14 @@ public class RouteController {
     public List<RouteResponse> getAllRoutes() {
         return routeService.getAllRoutes();
     }
+
+//    @GetMapping("/{routeId}/stops")
+//    @Schema(
+//            name = "GetRouteById",
+//            description = "Retrieves details of a specific transport route stops by its ID"
+//    )
+//    public List<StopResponseInternal> getRouteStopsById(
+//            @RequestParam UUID routeId) {
+//        return routeService.getRouteStops(routeId);
+//    }
 }

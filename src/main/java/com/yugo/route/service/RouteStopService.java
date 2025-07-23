@@ -42,6 +42,9 @@ public class RouteStopService {
 
 
     public List<RouteStopResponse> getRouteStops(UUID routeId) {
+        if (!routeRepository.existsById(routeId)) {
+            throw new ResourceNotFoundException("Route not found");
+        }
         return routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());

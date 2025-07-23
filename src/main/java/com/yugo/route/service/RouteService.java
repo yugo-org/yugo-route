@@ -48,4 +48,6 @@ public class RouteService {
                 .map(routeStop -> StopResponseInternal.fromEntity(routeStop.getStop()))
                 .collect(Collectors.toList());
     }
+
+
 }
