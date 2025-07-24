@@ -58,4 +58,11 @@ public class RouteStopService {
         response.setDistanceFromStart(routeStop.getDistanceFromStart());
         return response;
     }
+
+    public void removeStopFromRoute(UUID routeId, UUID stopId) {
+        RouteStop routeStop = routeStopRepository.findByRouteIdAndStopId(routeId, stopId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stop not found in the specified route"));
+
+        routeStopRepository.delete(routeStop);
+    }
 }
