@@ -44,13 +44,14 @@ public class RouteController {
         return routeService.getAllRoutes();
     }
 
-//    @GetMapping("/{routeId}/stops")
-//    @Schema(
-//            name = "GetRouteById",
-//            description = "Retrieves details of a specific transport route stops by its ID"
-//    )
-//    public List<StopResponseInternal> getRouteStopsById(
-//            @RequestParam UUID routeId) {
-//        return routeService.getRouteStops(routeId);
-//    }
+    @GetMapping("/{routeId}")
+    @Schema(
+            name = "GetRouteById",
+            description = "Retrieves details of a specific transport route by its ID"
+    )
+    public RouteResponse getRouteById(
+            @RequestParam UUID routeId) {
+        return routeService.getRouteById(routeId);
+    }
+
 }

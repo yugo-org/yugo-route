@@ -45,4 +45,17 @@ public class RouteStopController {
     public List<RouteStopResponse> getRouteStops(@PathVariable UUID routeId) {
         return routeStopService.getRouteStops(routeId);
     }
+
+
+    @DeleteMapping("/{stopId}")
+    @ResponseStatus(HttpStatus.GONE)
+    @Operation(
+            summary = "Remove Stop from Route",
+            description = "Removes a stop from a specific route. The stop will be removed from the route's stop list."
+    )
+    public void removeStopFromRoute(
+            @PathVariable UUID routeId,
+            @PathVariable UUID stopId) {
+        routeStopService.removeStopFromRoute(routeId, stopId);
+    }
 }
