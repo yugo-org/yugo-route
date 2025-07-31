@@ -1,7 +1,8 @@
 package com.yugo.route.controller;
 
+import com.yugo.common.dto.route.RouteWithStopsResponse;
+import com.yugo.common.dto.route.RouteStopResponse;
 import com.yugo.route.dto.request.AddStopToRouteRequest;
-import com.yugo.route.dto.response.RouteStopResponse;
 import com.yugo.route.service.RouteStopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +24,17 @@ import java.util.UUID;
 public class RouteStopController {
     private final RouteStopService routeStopService;
 
+    @GetMapping
+    @Operation(
+            summary = "Get Stops on Route",
+            description = "Retrieves all stops associated with a specific route."
+    )
+    public List<RouteStopResponse> getRouteStops(
+            @PathVariable UUID routeId) {
+        return routeStopService.getRouteStops(routeId);
+
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
@@ -36,16 +48,6 @@ public class RouteStopController {
 
         return routeStopService.addStopToRoute(routeId, request);
     }
-
-    @GetMapping
-    @Operation(
-            summary = "Get Route Stops",
-            description = "Retrieves all stops associated with a specific transport route in the order they appear on the route."
-    )
-    public List<RouteStopResponse> getRouteStops(@PathVariable UUID routeId) {
-        return routeStopService.getRouteStops(routeId);
-    }
-
 
     @DeleteMapping("/{stopId}")
     @ResponseStatus(HttpStatus.GONE)

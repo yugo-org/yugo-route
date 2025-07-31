@@ -23,17 +23,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
+
         String token = getTokenFromRequest(request);
 
         if (token != null && JwtUtils.validateToken(token)) {
             UUID userId = JwtUtils.getUserIdFromToken(token);
 
-            var auth = new UsernamePasswordAuthenticationToken(
-                    userId,
-                    null,
-                    List.of() // You can extract roles too if needed
-            );
-            SecurityContextHolder.getContext().setAuthentication(auth);
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(userId, null, List.of());
+            authentication.setDetails(request);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
         }
 
         filterChain.doFilter(request, response);
@@ -41,6 +40,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private String getTokenFromRequest(HttpServletRequest request) {
         String bearer = request.getHeader("Authorization");
-        return bearer != null && bearer.startsWith("Bearer ") ? bearer.substring(7) : null;
+        return (bearer != null && bearer.startsWith("Bearer "))
+                ? bearer.substring(7)
+                : null;
     }
 }

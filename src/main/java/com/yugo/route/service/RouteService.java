@@ -1,13 +1,14 @@
 package com.yugo.route.service;
 
+import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.dto.request.CreateRouteRequest;
-import com.yugo.route.dto.response.RouteResponse;
-import com.yugo.route.dto.response.StopResponseInternal;
+import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.Route;
 import com.yugo.route.model.Stop;
 import com.yugo.route.repository.RouteRepository;
 import com.yugo.route.repository.RouteStopRepository;
 import jakarta.validation.ValidationException;
+import com.yugo.common.dto.route.RouteResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -35,16 +36,16 @@ public class RouteService {
         Route route = modelMapper.map(request, Route.class);
         route = routeRepository.save(route);
         log.info("Created route: {}", route.getCode());
-        return RouteResponse.fromEntity(route);
+        return RouteMapper.fromEntity(route);
     }
 
     public List<RouteResponse> getAllRoutes() {
         return routeRepository.findAll().stream()
-                .map(RouteResponse::fromEntity)
+                .map(RouteMapper::fromEntity)
                 .collect(Collectors.toList());
     }
 
-    public List<StopResponseInternal> getRouteStops(UUID routeId) {
+    public List<StopDTO> getRouteStops(UUID routeId) {
         return routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
                 .map(routeStop -> convertStopToResponse(routeStop.getStop()))
                 .collect(Collectors.toList());
@@ -53,16 +54,16 @@ public class RouteService {
     @Transactional
     public RouteResponse getRouteById(UUID routeId) {
         return routeRepository.findById(routeId)
-                .map(RouteResponse::fromEntity)
+                .map(RouteMapper::fromEntity)
                 .orElseThrow(() -> new ValidationException("Route not found"));
     }
 
-    private StopResponseInternal convertStopToResponse(Stop stop) {
+    private StopDTO convertStopToResponse(Stop stop) {
         if (stop == null) {
             return null;
         }
 
-        return StopResponseInternal.builder()
+        return StopDTO.builder()
                 .stopId(stop.getStopId())
                 .code(stop.getCode())
                 .name(stop.getName())

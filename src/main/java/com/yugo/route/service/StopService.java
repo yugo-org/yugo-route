@@ -1,6 +1,6 @@
 package com.yugo.route.service;
 
-import com.yugo.route.dto.response.StopResponseInternal;
+import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.model.Stop;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -48,8 +48,8 @@ public class StopService {
     };
 
     // RowMapper for StopResponseInternal DTO
-    private static final RowMapper<StopResponseInternal> stopResponseRowMapper = (rs, rowNum) -> {
-        StopResponseInternal stop = new StopResponseInternal();
+    private static final RowMapper<StopDTO> stopResponseRowMapper = (rs, rowNum) -> {
+        StopDTO stop = new StopDTO();
         stop.setStopId(UUID.fromString(rs.getString("stop_id")));
         stop.setCode(rs.getString("code"));
         stop.setName(rs.getString("name"));
@@ -110,18 +110,17 @@ public class StopService {
         }
     }
 
-    public List<StopResponseInternal> getAllStops() {
+    public List<StopDTO> getAllStops() {
         String sql = "SELECT stop_id, code, name, landmark, ST_AsBinary(location) as location FROM stops";
         return namedParameterJdbcTemplate.query(sql, stopResponseRowMapper);
     }
 
-    public StopResponseInternal createStop(StopResponseInternal stopRequest) {
-        String sql = "INSERT INTO stops (stop_id, code, name, landmark, location) " +
-                "VALUES (:stopId, :code, :name, :landmark, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)) " +
+    public StopDTO createStop(StopDTO stopRequest) {
+        String sql = "INSERT INTO stops (code, name, landmark, location) " +
+                "VALUES (:code, :name, :landmark, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)) " +
                 "RETURNING stop_id, code, name, landmark, ST_AsBinary(location) as location";
 
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("stopId", stopRequest.getStopId())
                 .addValue("code", stopRequest.getCode())
                 .addValue("name", stopRequest.getName())
                 .addValue("landmark", stopRequest.getLandmark())

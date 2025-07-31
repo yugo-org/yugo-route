@@ -1,10 +1,12 @@
 package com.yugo.route.controller;
 
 
+import com.yugo.common.dto.route.RouteWithStopsResponse;
+import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.route.dto.request.CreateRouteRequest;
-import com.yugo.route.dto.response.RouteResponse;
-import com.yugo.route.dto.response.StopResponseInternal;
 import com.yugo.route.service.RouteService;
+import com.yugo.route.service.RouteStopService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ import java.util.UUID;
 
 public class RouteController {
     private final RouteService routeService;
+    private final RouteStopService routeStopService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -52,6 +55,26 @@ public class RouteController {
     public RouteResponse getRouteById(
             @RequestParam UUID routeId) {
         return routeService.getRouteById(routeId);
+    }
+
+
+    @GetMapping("/with-stops")
+    @Operation(
+            summary = "Get Route Stops",
+            description = "Retrieves all stops associated with all the routes route in the order they appear on the route."
+    )
+    public List<RouteWithStopsResponse> getRoutesWithStops() {
+        return routeStopService.getRoutesWithStops();
+    }
+
+    @GetMapping("/{routeId}/with-stops")
+    @Operation(
+            summary = "Get Route Stops by Route ID",
+            description = "Retrieves all stops associated with a specific route in the order they appear on the route."
+    )
+    public RouteWithStopsResponse getRouteStopsByRouteId(
+            @PathVariable UUID routeId) {
+        return routeStopService.getRouteStopsByRouteId(routeId);
     }
 
 }

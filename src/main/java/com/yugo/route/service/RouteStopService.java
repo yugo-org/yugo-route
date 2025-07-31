@@ -1,11 +1,13 @@
 package com.yugo.route.service;
 
+import com.yugo.common.dto.route.RouteResponse;
+import com.yugo.common.dto.route.RouteWithStopsResponse;
+import com.yugo.common.dto.route.RouteStopResponse;
 import com.yugo.route.dto.request.AddStopToRouteRequest;
-import com.yugo.route.dto.response.RouteStopResponse;
 import com.yugo.route.exception.ResourceNotFoundException;
+import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.*;
 import com.yugo.route.repository.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -50,8 +53,38 @@ public class RouteStopService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public List<RouteWithStopsResponse> getRoutesWithStops() {
+        List<Route> routes = routeRepository.findAll();
+        if (routes.isEmpty()) {
+            return null;
+        }
+
+        return routes.stream()
+                .map(route -> {
+                    RouteResponse routeResponse = RouteMapper.fromEntity(route);
+                    List<RouteStopResponse> stops = routeStopRepository.findByRouteIdOrderBySequence(route.getRouteId())
+                            .stream()
+                            .map(this::mapToCommonResponse) // returns com.yugo.common.dto.route.RouteStopResponse
+                            .collect(Collectors.toList());
+                    return new RouteWithStopsResponse(routeResponse, stops);
+                })
+                .collect(Collectors.toList());
+    }
+
+    private RouteStopResponse mapToCommonResponse(RouteStop routeStop) {
+        RouteStopResponse response = new RouteStopResponse();
+        response.setRouteId(routeStop.getRoute().getRouteId());
+        response.setStopName(routeStop.getStop().getName());
+        response.setStopId(routeStop.getStop().getStopId());
+        response.setSequence(routeStop.getSequence());
+        response.setDistanceFromStart(routeStop.getDistanceFromStart());
+        return response;
+    }
+
     private RouteStopResponse mapToResponse(RouteStop routeStop) {
         RouteStopResponse response = new RouteStopResponse();
+        response.setStopName(routeStop.getStop().getName());
         response.setRouteId(routeStop.getRoute().getRouteId());
         response.setStopId(routeStop.getStop().getStopId());
         response.setSequence(routeStop.getSequence());
@@ -64,5 +97,16 @@ public class RouteStopService {
                 .orElseThrow(() -> new ResourceNotFoundException("Stop not found in the specified route"));
 
         routeStopRepository.delete(routeStop);
+    }
+
+    public RouteWithStopsResponse getRouteStopsByRouteId(UUID routeId) {
+        Route route = routeRepository.findById(routeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Route not found"));
+
+        List<RouteStopResponse> stops = routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
+                .map(this::mapToCommonResponse)
+                .collect(Collectors.toList());
+
+        return new RouteWithStopsResponse(RouteMapper.fromEntity(route), stops);
     }
 }

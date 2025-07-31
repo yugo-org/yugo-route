@@ -1,6 +1,6 @@
 package com.yugo.route.controller;
 
-import com.yugo.route.dto.response.StopResponseInternal;
+import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.model.Stop;
 import com.yugo.route.service.StopService;
@@ -28,7 +28,7 @@ public class StopController {
             summary = "Find Nearest Stop",
             description = "Finds the nearest bus stop to the given latitude and longitude, optionally filtered by route ID."
     )
-    public StopResponseInternal findNearestStop(
+    public StopDTO findNearestStop(
             @RequestParam @Parameter(description = "Latitude", example = "27.7065") double lat,
             @RequestParam @Parameter(description = "Longitude", example = "85.3154") double lon,
             @RequestParam(required = false) @Parameter(description = "Optional route ID filter") UUID routeId) {
@@ -43,7 +43,7 @@ public class StopController {
             summary = "Get All Stops",
             description = "Returns a list of all available bus stops."
     )
-    public List<StopResponseInternal> getAllStops() {
+    public List<StopDTO> getAllStops() {
         return stopService.getAllStops();
     }
 
@@ -52,16 +52,16 @@ public class StopController {
             summary = "Create Stop",
             description = "Creates a new bus stop with the provided details."
     )
-    public StopResponseInternal createStop(@RequestBody StopResponseInternal stopRequest) {
+    public StopDTO createStop(@RequestBody StopDTO stopRequest) {
         return stopService.createStop(stopRequest);
     }
 
-    private StopResponseInternal convertStopToResponse(Stop stop) {
+    private StopDTO convertStopToResponse(Stop stop) {
         if (stop == null) {
             return null;
         }
 
-        return StopResponseInternal.builder()
+        return StopDTO.builder()
                 .stopId(stop.getStopId())
                 .code(stop.getCode())
                 .name(stop.getName())
