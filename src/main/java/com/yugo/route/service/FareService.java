@@ -32,17 +32,14 @@ public class FareService {
                     .build();
         }
 
-        BigDecimal baseFare = fareSegmentRepository
-                .findByRouteIdAndFromStopIdAndToStopId(routeId, fromStopId, toStopId)
-                .map(FareSegment::getFare)
-                .orElseGet(() -> calculateDynamicAmount(routeId, fromStopId, toStopId));
+        BigDecimal calculatedAmount = calculateDynamicAmount(routeId, fromStopId, toStopId);
 
         BigDecimal discountRate = getDiscountRate(userType);
-        BigDecimal discountAmount = baseFare.multiply(discountRate);
-        BigDecimal finalFare = baseFare.subtract(discountAmount);
+        BigDecimal discountAmount = calculatedAmount.multiply(discountRate);
+        BigDecimal finalFare = calculatedAmount.subtract(discountAmount);
 
         return FareCalculation.builder()
-                .baseFare(baseFare)
+                .baseFare(calculatedAmount)
                 .discountAmount(discountAmount)
                 .finalFare(finalFare)
                 .build();
@@ -66,7 +63,8 @@ public class FareService {
 
     private BigDecimal getDiscountRate(UserType userType) {
         return switch (userType) {
-            case STUDENT, SENIOR, DISABLED -> BigDecimal.valueOf(0.45);  // 45% off
+            case STUDENT, SENIOR -> BigDecimal.valueOf(0.45);  // 45% off
+            case DISABLED ->  BigDecimal.valueOf(1.0); // 100% off
             default        -> BigDecimal.ZERO;
         };
     }

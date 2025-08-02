@@ -1,9 +1,9 @@
 package com.yugo.route.controller;
 
 
+import com.yugo.common.dto.route.CreateRouteRequest;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.common.dto.route.RouteResponse;
-import com.yugo.route.dto.request.CreateRouteRequest;
 import com.yugo.route.service.RouteService;
 import com.yugo.route.service.RouteStopService;
 import io.swagger.v3.oas.annotations.Operation;

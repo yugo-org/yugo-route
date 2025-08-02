@@ -1,7 +1,7 @@
 package com.yugo.route.service;
 
+import com.yugo.common.dto.route.CreateRouteRequest;
 import com.yugo.common.dto.route.StopDTO;
-import com.yugo.route.dto.request.CreateRouteRequest;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.Route;
 import com.yugo.route.model.Stop;
@@ -40,7 +40,13 @@ public class RouteService {
     }
 
     public List<RouteResponse> getAllRoutes() {
-        return routeRepository.findAll().stream()
+        List<Route> routes = routeRepository.findAll();
+        if (routes.isEmpty()) {
+            log.warn("No routes found");
+            return List.of();
+        }
+        log.info("Retrieved {} routes", routes.size());
+        return routes.stream()
                 .map(RouteMapper::fromEntity)
                 .collect(Collectors.toList());
     }

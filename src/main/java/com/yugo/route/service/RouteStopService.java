@@ -1,9 +1,9 @@
 package com.yugo.route.service;
 
+import com.yugo.common.dto.route.AddStopToRouteRequest;
 import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.common.dto.route.RouteStopResponse;
-import com.yugo.route.dto.request.AddStopToRouteRequest;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.*;
