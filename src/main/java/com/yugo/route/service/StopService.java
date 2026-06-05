@@ -116,11 +116,12 @@ public class StopService {
     }
 
     public StopDTO createStop(StopDTO stopRequest) {
-        String sql = "INSERT INTO stops (code, name, landmark, location) " +
-                "VALUES (:code, :name, :landmark, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)) " +
+        String sql = "INSERT INTO stops (stop_id, code, name, landmark, location) " +
+                "VALUES (:stopId, :code, :name, :landmark, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)) " +
                 "RETURNING stop_id, code, name, landmark, ST_AsBinary(location) as location";
 
         MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("stopId", stopRequest.getStopId())
                 .addValue("code", stopRequest.getCode())
                 .addValue("name", stopRequest.getName())
                 .addValue("landmark", stopRequest.getLandmark())
