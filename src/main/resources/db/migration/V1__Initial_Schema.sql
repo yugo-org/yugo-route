@@ -1,6 +1,4 @@
--- Enable critical extensions
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "postgis";
+-- Extensions are created by the centralized database bootstrap.
 
 -- Master list of all physical stops
 CREATE TABLE stops (
