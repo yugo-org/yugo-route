@@ -5,6 +5,7 @@ import com.yugo.common.dto.route.RouteStopResponse;
 import com.yugo.route.dto.response.RouteStopDetailResponse;
 import com.yugo.route.service.RouteStopService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +59,8 @@ public class RouteStopController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Add Stop to Route",
-            description = "Adds a stop to a specific route with a defined sequence. " +
-                    "The stop will be added at the specified position in the route's stop list."
+            description = "Adds a stop to a specific route at a defined sequence position. ADMIN only.",
+            security = @SecurityRequirement(name = "bearerAuth")
     )
     public RouteStopResponse addStopToRoute(
             @PathVariable UUID routeId,
@@ -72,7 +73,8 @@ public class RouteStopController {
     @ResponseStatus(HttpStatus.GONE)
     @Operation(
             summary = "Remove Stop from Route",
-            description = "Removes a stop from a specific route. The stop will be removed from the route's stop list."
+            description = "Removes a stop from a route's stop list. ADMIN only.",
+            security = @SecurityRequirement(name = "bearerAuth")
     )
     public void removeStopFromRoute(
             @PathVariable UUID routeId,

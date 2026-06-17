@@ -4,7 +4,7 @@ package com.yugo.route.controller;
 import com.yugo.route.dto.ImportResult;
 import com.yugo.route.service.ImportService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,7 +26,8 @@ public class ImportController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Import Stops from CSV",
-            description = "Imports bus stops from a CSV file. The CSV should contain stop details like name, latitude, longitude, etc."
+            description = "Bulk imports bus stops from CSV. Fields: name, latitude, longitude, code, landmark. ADMIN only.",
+            security = @SecurityRequirement(name = "bearerAuth")
     )
     public ImportResult importStops(@RequestBody String csvData) {
         return importService.importStopsFromCsv(csvData);

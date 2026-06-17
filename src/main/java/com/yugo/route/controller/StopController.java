@@ -6,6 +6,7 @@ import com.yugo.route.model.Stop;
 import com.yugo.route.service.StopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -50,7 +51,8 @@ public class StopController {
     @PostMapping
     @Operation(
             summary = "Create Stop",
-            description = "Creates a new bus stop with the provided details."
+            description = "Creates a new bus stop. ADMIN only.",
+            security = @SecurityRequirement(name = "bearerAuth")
     )
     public StopDTO createStop(@RequestBody StopDTO stopRequest) {
         return stopService.createStop(stopRequest);

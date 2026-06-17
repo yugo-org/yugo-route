@@ -21,7 +21,7 @@ import com.yugo.route.service.RouteService;
 import com.yugo.route.service.RouteStopService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,60 +29,42 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/routes")
 @RequiredArgsConstructor
-@Tag(name = "Routes", description = "APIs for managing transport routes")
-
+@Tag(name = "Routes", description = "Public route data and admin route management.")
 public class RouteController {
     private final RouteService routeService;
     private final RouteStopService routeStopService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Schema(
-            name = "CreateRoute",
-            description = "Creates a new transport route with the specified details"
-    )
+    @Operation(summary = "Create route", description = "Creates a new transport route. ADMIN only.", security = @SecurityRequirement(name = "bearerAuth"))
     public RouteResponse createRoute(
             @Valid @RequestBody CreateRouteRequest request) {
         return routeService.createRoute(request);
     }
 
     @GetMapping
-    @Schema(
-            name = "GetAllRoutes",
-            description = "Retrieves a list of all available transport routes"
-    )
+    @Operation(summary = "List all routes", description = "Returns all available transport routes. Public.")
     public List<RouteResponse> getAllRoutes() {
         return routeService.getAllRoutes();
     }
 
     @GetMapping("/{routeId}")
-    @Schema(
-            name = "GetRouteById",
-            description = "Retrieves details of a specific transport route by its ID"
-    )
+    @Operation(summary = "Get route by ID", description = "Returns details of a specific route. Public.")
     public RouteResponse getRouteById(
             @RequestParam UUID routeId) {
         return routeService.getRouteById(routeId);
     }
 
-
     @GetMapping("/with-stops")
-    @Operation(
-            summary = "Get Route Stops",
-            description = "Retrieves all stops associated with all the routes route in the order they appear on the route."
-    )
+    @Operation(summary = "Get all routes with stops", description = "Returns all routes with their ordered stop list. Public.")
     public List<RouteWithStopsResponse> getRoutesWithStops() {
         return routeStopService.getRoutesWithStops();
     }
 
     @GetMapping("/{routeId}/with-stops")
-    @Operation(
-            summary = "Get Route Stops by Route ID",
-            description = "Retrieves all stops associated with a specific route in the order they appear on the route."
-    )
+    @Operation(summary = "Get route with stops by ID", description = "Returns a specific route with its ordered stop list. Public.")
     public RouteWithStopsResponse getRouteStopsByRouteId(
             @PathVariable UUID routeId) {
         return routeStopService.getRouteStopsByRouteId(routeId);
     }
-
 }
