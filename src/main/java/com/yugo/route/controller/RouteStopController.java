@@ -2,6 +2,7 @@ package com.yugo.route.controller;
 
 import com.yugo.common.dto.route.AddStopToRouteRequest;
 import com.yugo.common.dto.route.RouteStopResponse;
+import com.yugo.route.dto.response.RouteStopDetailResponse;
 import com.yugo.route.service.RouteStopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/routes/{routeId}/stops")
+@RequestMapping("/api/routes/")
 @RequiredArgsConstructor
 @Tag(
         name = "Route Stops",
@@ -23,7 +24,26 @@ import java.util.UUID;
 public class RouteStopController {
     private final RouteStopService routeStopService;
 
-    @GetMapping
+    @GetMapping("stops")
+    @Operation(
+            summary = "Get all routs stops detailed",
+            description = "Fetches all the route and stops in one detailed"
+    )
+    public List<RouteStopDetailResponse> getAllRouteStopsDetailed() {
+        return routeStopService.getAllRouteStopsDetailed();
+    }
+
+    @GetMapping("/stops/{routeId}")
+    @Operation(
+            summary = "Get all stops detailed by route id",
+            description = "Fetches all the stops in one detailed by route id"
+    )
+    public List<RouteStopDetailResponse> getStopsByRoute(@PathVariable UUID routeId) {
+        return routeStopService.getStopsDetailedByRoute(routeId);
+    }
+
+
+    @GetMapping("{routeId}/stops")
     @Operation(
             summary = "Get Stops on Route",
             description = "Retrieves all stops associated with a specific route."
@@ -34,7 +54,7 @@ public class RouteStopController {
 
     }
 
-    @PostMapping
+    @PostMapping("{routeId}/stops")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Add Stop to Route",
@@ -48,7 +68,7 @@ public class RouteStopController {
         return routeStopService.addStopToRoute(routeId, request);
     }
 
-    @DeleteMapping("/{stopId}")
+    @DeleteMapping("{routeId}/stops/{stopId}")
     @ResponseStatus(HttpStatus.GONE)
     @Operation(
             summary = "Remove Stop from Route",

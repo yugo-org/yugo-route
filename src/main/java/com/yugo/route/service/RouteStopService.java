@@ -4,6 +4,7 @@ import com.yugo.common.dto.route.AddStopToRouteRequest;
 import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.common.dto.route.RouteStopResponse;
+import com.yugo.route.dto.response.RouteStopDetailResponse;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.*;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -90,6 +92,74 @@ public class RouteStopService {
         response.setSequence(routeStop.getSequence());
         response.setDistanceFromStart(routeStop.getDistanceFromStart());
         return response;
+    }
+
+    /**
+     * Internal endpoint for yugo-routing graph build.
+     * Returns every route-stop entry with full stop coordinates and distanceFromPrevKm.
+     */
+    public List<RouteStopDetailResponse> getAllRouteStopsDetailed() {
+        List<Route> routes = routeRepository.findAll();
+        List<RouteStopDetailResponse> result = new ArrayList<>();
+
+        for (Route route : routes) {
+            List<RouteStop> stops = routeStopRepository.findByRouteIdOrderBySequence(route.getRouteId());
+            BigDecimal prevDist = BigDecimal.ZERO;
+
+            for (int i = 0; i < stops.size(); i++) {
+                RouteStop rs = stops.get(i);
+                BigDecimal distFromStart = rs.getDistanceFromStart() != null ? rs.getDistanceFromStart() : BigDecimal.ZERO;
+                double distFromPrevKm = i == 0 ? 0.0 : distFromStart.subtract(prevDist).doubleValue();
+                prevDist = distFromStart;
+
+                double lat = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getY() : 0.0;
+                double lon = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getX() : 0.0;
+
+                result.add(RouteStopDetailResponse.builder()
+                        .routeId(route.getRouteId())
+                        .routeCode(route.getCode())
+                        .stopId(rs.getStop().getStopId())
+                        .stopName(rs.getStop().getName())
+                        .lat(lat)
+                        .lon(lon)
+                        .sequence(rs.getSequence() != null ? rs.getSequence() : i)
+                        .distanceFromPrevKm(distFromPrevKm)
+                        .build());
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Internal endpoint for yugo-tracking segment detection.
+     * Returns stops for a route with their GPS coordinates.
+     */
+    public List<RouteStopDetailResponse> getStopsDetailedByRoute(UUID routeId) {
+        List<RouteStop> stops = routeStopRepository.findByRouteIdOrderBySequence(routeId);
+        BigDecimal prevDist = BigDecimal.ZERO;
+        List<RouteStopDetailResponse> result = new ArrayList<>();
+
+        for (int i = 0; i < stops.size(); i++) {
+            RouteStop rs = stops.get(i);
+            BigDecimal distFromStart = rs.getDistanceFromStart() != null ? rs.getDistanceFromStart() : BigDecimal.ZERO;
+            double distFromPrevKm = i == 0 ? 0.0 : distFromStart.subtract(prevDist).doubleValue();
+            prevDist = distFromStart;
+
+            double lat = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getY() : 0.0;
+            double lon = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getX() : 0.0;
+
+            result.add(RouteStopDetailResponse.builder()
+                    .routeId(rs.getRoute().getRouteId())
+                    .routeCode(rs.getRoute().getCode())
+                    .stopId(rs.getStop().getStopId())
+                    .stopName(rs.getStop().getName())
+                    .lat(lat)
+                    .lon(lon)
+                    .sequence(rs.getSequence() != null ? rs.getSequence() : i)
+                    .distanceFromPrevKm(distFromPrevKm)
+                    .build());
+        }
+        return result;
     }
 
     public void removeStopFromRoute(UUID routeId, UUID stopId) {
