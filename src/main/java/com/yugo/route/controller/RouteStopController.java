@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/routes/")
+@RequestMapping("/api/v1/routes/")
 @RequiredArgsConstructor
 @Tag(
         name = "Route Stops",

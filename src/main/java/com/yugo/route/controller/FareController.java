@@ -15,7 +15,7 @@ import com.yugo.route.service.FareService;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/fares")
+@RequestMapping("/api/v1/fares")
 @RequiredArgsConstructor
 @Tag(
         name = "Fares",

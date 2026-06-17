@@ -27,7 +27,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/routes")
+@RequestMapping("/api/v1/routes")
 @RequiredArgsConstructor
 @Tag(name = "Routes", description = "APIs for managing transport routes")
 
