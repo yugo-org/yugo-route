@@ -28,9 +28,10 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/routes/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/stops/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/routes/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/stops/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/fares/**").permitAll()
                         .anyRequest().permitAll()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
