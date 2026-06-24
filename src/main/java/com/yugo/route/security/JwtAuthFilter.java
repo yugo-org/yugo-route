@@ -11,6 +11,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -28,9 +30,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (token != null && JwtUtils.validateToken(token)) {
             UUID userId = JwtUtils.getUserIdFromToken(token);
+            String role = JwtUtils.getRoleFromToken(token);
+
+            List<SimpleGrantedAuthority> authorities = role != null
+                    ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                    : List.of();
 
             UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(userId, null, List.of());
+                    new UsernamePasswordAuthenticationToken(userId, null, authorities);
             authentication.setDetails(request);
             SecurityContextHolder.getContext().setAuthentication(authentication);
         }

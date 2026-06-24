@@ -4,11 +4,13 @@ import com.yugo.common.dto.route.AddStopToRouteRequest;
 import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.common.dto.route.RouteStopResponse;
+import com.yugo.route.dto.request.UpdateRouteStopRequest;
 import com.yugo.route.dto.response.RouteStopDetailResponse;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.*;
 import com.yugo.route.repository.*;
+import jakarta.validation.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -165,8 +167,27 @@ public class RouteStopService {
     public void removeStopFromRoute(UUID routeId, UUID stopId) {
         RouteStop routeStop = routeStopRepository.findByRouteIdAndStopId(routeId, stopId)
                 .orElseThrow(() -> new ResourceNotFoundException("Stop not found in the specified route"));
-
         routeStopRepository.delete(routeStop);
+    }
+
+    @Transactional
+    public RouteStopResponse updateRouteStop(UUID routeId, UUID stopId, UpdateRouteStopRequest req) {
+        RouteStop rs = routeStopRepository.findByRouteIdAndStopId(routeId, stopId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stop " + stopId + " not on route " + routeId));
+
+        if (req.getSequence() != null) {
+            boolean seqTaken = routeStopRepository.existsByRouteIdAndSequenceAndStopNot(routeId, req.getSequence(), stopId);
+            if (seqTaken) {
+                throw new ValidationException("Sequence " + req.getSequence() + " already used by another stop on this route");
+            }
+            rs.setSequence(req.getSequence());
+        }
+        if (req.getDistanceFromStart() != null) {
+            rs.setDistanceFromStart(BigDecimal.valueOf(req.getDistanceFromStart()));
+        }
+
+        rs = routeStopRepository.save(rs);
+        return mapToResponse(rs);
     }
 
     public RouteWithStopsResponse getRouteStopsByRouteId(UUID routeId) {

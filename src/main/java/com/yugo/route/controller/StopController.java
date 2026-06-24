@@ -1,6 +1,7 @@
 package com.yugo.route.controller;
 
 import com.yugo.common.dto.route.StopDTO;
+import com.yugo.route.dto.request.UpdateStopRequest;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.model.Stop;
 import com.yugo.route.service.StopService;
@@ -8,7 +9,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,52 +20,62 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/stops")
 @RequiredArgsConstructor
-@Tag(
-        name = "Stops",
-        description = "APIs for managing bus stops and finding nearest stops"
-)
+@Tag(name = "Stops", description = "Bus stop management and geo-search.")
 public class StopController {
     private final StopService stopService;
 
     @GetMapping("/nearest")
-    @Operation(
-            summary = "Find Nearest Stop",
-            description = "Finds the nearest bus stop to the given latitude and longitude, optionally filtered by route ID."
-    )
+    @Operation(summary = "Find nearest stop",
+               description = "Finds the nearest bus stop to a GPS coordinate, optionally filtered by route.")
     public StopDTO findNearestStop(
             @RequestParam @Parameter(description = "Latitude", example = "27.7065") double lat,
             @RequestParam @Parameter(description = "Longitude", example = "85.3154") double lon,
-            @RequestParam(required = false) @Parameter(description = "Optional route ID filter") UUID routeId) {
+            @RequestParam(required = false) @Parameter(description = "Optional route filter") UUID routeId) {
 
         return stopService.findNearestStop(lat, lon, routeId)
-                .map(this::convertStopToResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("No stops found near the specified location"));
+                .map(this::toDto)
+                .orElseThrow(() -> new ResourceNotFoundException("No stops found near the given location"));
     }
 
     @GetMapping
-    @Operation(
-            summary = "Get All Stops",
-            description = "Returns a list of all available bus stops."
-    )
+    @Operation(summary = "List all stops", description = "Returns all bus stops ordered by code. Public.")
     public List<StopDTO> getAllStops() {
         return stopService.getAllStops();
     }
 
+    @GetMapping("/{stopId}")
+    @Operation(summary = "Get stop by ID", description = "Returns a single stop with location. Public.")
+    public StopDTO getStopById(@PathVariable UUID stopId) {
+        return stopService.getById(stopId);
+    }
+
     @PostMapping
-    @Operation(
-            summary = "Create Stop",
-            description = "Creates a new bus stop. ADMIN only.",
-            security = @SecurityRequirement(name = "bearerAuth")
-    )
-    public StopDTO createStop(@RequestBody StopDTO stopRequest) {
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create stop", description = "Creates a new bus stop. ADMIN only.",
+               security = @SecurityRequirement(name = "bearerAuth"))
+    public StopDTO createStop(@Valid @RequestBody StopDTO stopRequest) {
         return stopService.createStop(stopRequest);
     }
 
-    private StopDTO convertStopToResponse(Stop stop) {
-        if (stop == null) {
-            return null;
-        }
+    @PatchMapping("/{stopId}")
+    @Operation(summary = "Update stop",
+               description = "Partially updates a stop's name, landmark, GPS location, detection radius or class. ADMIN only.",
+               security = @SecurityRequirement(name = "bearerAuth"))
+    public StopDTO updateStop(@PathVariable UUID stopId,
+                              @Valid @RequestBody UpdateStopRequest request) {
+        return stopService.updateStop(stopId, request);
+    }
 
+    @DeleteMapping("/{stopId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete stop",
+               description = "Permanently deletes a stop. Rejected if the stop is still assigned to any route. ADMIN only.",
+               security = @SecurityRequirement(name = "bearerAuth"))
+    public void deleteStop(@PathVariable UUID stopId) {
+        stopService.deleteStop(stopId);
+    }
+
+    private StopDTO toDto(Stop stop) {
         return StopDTO.builder()
                 .stopId(stop.getStopId())
                 .code(stop.getCode())

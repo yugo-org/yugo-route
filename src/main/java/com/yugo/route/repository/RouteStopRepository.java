@@ -25,4 +25,10 @@ public interface RouteStopRepository extends JpaRepository<RouteStop, RouteStop.
 
     @Query("SELECT COUNT(rs) > 0 FROM RouteStop rs WHERE rs.route.routeId = :routeId AND rs.sequence = :sequence")
     boolean existsByRouteIdAndSequence(@Param("routeId") UUID routeId, @Param("sequence") Integer sequence);
+
+    @Query("SELECT rs FROM RouteStop rs WHERE rs.stop.stopId = :stopId")
+    List<RouteStop> findByStopId(@Param("stopId") UUID stopId);
+
+    @Query("SELECT COUNT(rs) > 0 FROM RouteStop rs WHERE rs.route.routeId = :routeId AND rs.sequence = :sequence AND rs.stop.stopId <> :excludeStopId")
+    boolean existsByRouteIdAndSequenceAndStopNot(@Param("routeId") UUID routeId, @Param("sequence") Integer sequence, @Param("excludeStopId") UUID excludeStopId);
 }
