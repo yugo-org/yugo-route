@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.locationtech.jts.geom.LineString;
 import org.springframework.data.annotation.CreatedDate;
 
 import java.math.BigDecimal;
@@ -61,6 +62,19 @@ public class Route {
             example = "true"
     )
     private Boolean isActive = true;
+
+    @Column(name = "fare_per_km", precision = 8, scale = 2)
+    private BigDecimal farePerKm = BigDecimal.valueOf(2.50);
+
+    @Column(name = "fare_mode", length = 10)
+    private String fareMode = "DISTANCE";
+
+    @Column(name = "flat_fare", precision = 8, scale = 2)
+    private BigDecimal flatFare;
+
+    @Column(columnDefinition = "geometry(LineString,4326)")
+    @Schema(description = "Route polyline as PostGIS LineString — use ST_AsGeoJSON to retrieve as GeoJSON")
+    private LineString path;
 
     @CreatedDate
     private Instant createdAt;

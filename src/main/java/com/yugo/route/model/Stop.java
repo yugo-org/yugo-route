@@ -41,4 +41,8 @@ public class Stop {
 
     @Schema(description = "Landmark hint", example = "Near Clock Tower")
     private String landmark;
+
+    @Column(name = "stop_class", length = 10)
+    @Schema(description = "Stop classification: REGULAR, MAJOR, TERMINAL", example = "REGULAR")
+    private String stopClass = "REGULAR";
 }

@@ -52,20 +52,30 @@ public class FareService {
         RouteStop toStop = routeStopRepository.findByRouteIdAndStopId(routeId, toStopId)
                 .orElseThrow(() -> new ResourceNotFoundException("End stop not found on route"));
 
+        var route = fromStop.getRoute();
+
+        if ("FLAT".equalsIgnoreCase(route.getFareMode())) {
+            if (route.getFlatFare() == null) {
+                throw new NullValueException("Flat fare not set for route: " + routeId);
+            }
+            return route.getFlatFare();
+        }
+
+        // DISTANCE mode
         if (fromStop.getDistanceFromStart() == null || toStop.getDistanceFromStart() == null) {
             throw new NullValueException("Distance from start is not set for one or both stops.");
         }
 
+        BigDecimal farePerKm = route.getFarePerKm() != null ? route.getFarePerKm() : BigDecimal.valueOf(2.50);
         BigDecimal distance = toStop.getDistanceFromStart().subtract(fromStop.getDistanceFromStart()).abs();
-        return fromStop.getRoute().getBaseFare().add(distance.multiply(BigDecimal.valueOf(2.5)));
+        return route.getBaseFare().add(distance.multiply(farePerKm));
     }
 
 
     private BigDecimal getDiscountRate(UserType userType) {
         return switch (userType) {
-            case STUDENT, SENIOR -> BigDecimal.valueOf(0.45);  // 45% off
-            case DISABLED ->  BigDecimal.valueOf(1.0); // 100% off
-            default        -> BigDecimal.ZERO;
+            case STUDENT, SENIOR, DISABLED -> BigDecimal.valueOf(0.45);  // 45% off
+            default -> BigDecimal.ZERO;
         };
     }
 
