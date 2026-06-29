@@ -1,27 +1,22 @@
 package com.yugo.route.service;
 
 import com.yugo.common.dto.route.AddStopToRouteRequest;
-import com.yugo.common.dto.route.RouteResponse;
-import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.common.dto.route.RouteStopResponse;
 import com.yugo.route.dto.request.UpdateRouteStopRequest;
-import com.yugo.route.dto.request.filter.RouteFilterRequest;
-import com.yugo.route.dto.response.RouteStopDetailResponse;
 import com.yugo.route.exception.ResourceNotFoundException;
-import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.*;
 import com.yugo.route.repository.*;
-import com.yugo.route.spec.RouteSpecification;
 import jakarta.validation.ValidationException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -32,26 +27,46 @@ public class RouteStopService {
     private final RouteStopRepository routeStopRepository;
     private final RouteRepository routeRepository;
     private final StopRepository stopRepository;
+    private final NamedParameterJdbcTemplate jdbc;
+
+    private static final GeometryFactory GF = new GeometryFactory(new PrecisionModel(), 4326);
 
     @Transactional
     public RouteStopResponse addStopToRoute(UUID routeId, AddStopToRouteRequest request) {
         Route route = routeRepository.findById(routeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Route not found"));
 
-        Stop stop = stopRepository.findById(request.getStopId())
-                .orElseThrow(() -> new ResourceNotFoundException("Stop not found"));
+        Stop stop;
+        if (request.getStopId() != null) {
+            stop = stopRepository.findById(request.getStopId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Stop not found: " + request.getStopId()));
+        } else {
+            if (request.getName() == null || request.getLatitude() == null || request.getLongitude() == null) {
+                throw new ValidationException("name, latitude and longitude required when stopId not provided");
+            }
+            stop = new Stop();
+            stop.setStopId(UUID.randomUUID());
+            stop.setName(request.getName());
+            stop.setCode(request.getCode());
+            stop.setLandmark(request.getLandmark());
+            stop.setStopClass(request.getStopClass() != null ? request.getStopClass() : "REGULAR");
+            stop.setDetectionRadius(request.getDetectionRadius() != null ? request.getDetectionRadius() : 50);
+            Point point = GF.createPoint(new org.locationtech.jts.geom.Coordinate(request.getLongitude(), request.getLatitude()));
+            stop.setLocation(point);
+            stop = stopRepository.save(stop);
+        }
+
+        double distanceFromStart = resolveDistance(request, route, stop);
 
         RouteStop routeStop = new RouteStop();
         routeStop.setRoute(route);
         routeStop.setStop(stop);
         routeStop.setSequence(request.getSequence());
-        routeStop.setDistanceFromStart(BigDecimal.valueOf(request.getDistanceFromStart()));
-
+        routeStop.setDistanceFromStart(BigDecimal.valueOf(distanceFromStart));
         routeStop = routeStopRepository.save(routeStop);
 
         return mapToResponse(routeStop);
     }
-
 
     public List<RouteStopResponse> getRouteStops(UUID routeId) {
         if (!routeRepository.existsById(routeId)) {
@@ -60,128 +75,6 @@ public class RouteStopService {
         return routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
-    }
-
-    @Transactional(readOnly = true)
-    public Page<RouteWithStopsResponse> getRoutesWithStops(Pageable pageable, RouteFilterRequest filter) {
-
-        // 1. Paginated + filtered route fetch
-        Page<Route> routePage = routeRepository.findAll(
-                RouteSpecification.withFilter(filter), pageable);
-
-        if (routePage.isEmpty()) {
-            return Page.empty(pageable);
-        }
-
-        // 2. Collect route IDs from this page only
-        List<UUID> routeIds = routePage.getContent().stream()
-                .map(Route::getRouteId)
-                .toList();
-
-        // 3. ONE query for all stops across all routes on this page
-        List<RouteStop> allStops = routeStopRepository
-                .findByRouteRouteIdInOrderByRouteRouteIdAscSequenceAsc(routeIds);
-
-        // 4. Group stops by routeId
-        Map<UUID, List<RouteStopResponse>> stopsByRoute = allStops.stream()
-                .collect(Collectors.groupingBy(
-                        rs -> rs.getRoute().getRouteId(),   // navigate through the Route object
-                        Collectors.mapping(this::mapToCommonResponse, Collectors.toList())
-                ));
-
-        // 5. Map to response, preserving page metadata
-        return routePage.map(route -> new RouteWithStopsResponse(
-                RouteMapper.fromEntity(route),
-                stopsByRoute.getOrDefault(route.getRouteId(), List.of())
-        ));
-    }
-
-    private RouteStopResponse mapToCommonResponse(RouteStop routeStop) {
-        RouteStopResponse response = new RouteStopResponse();
-        response.setRouteId(routeStop.getRoute().getRouteId());
-        response.setStopName(routeStop.getStop().getName());
-        response.setStopId(routeStop.getStop().getStopId());
-        response.setSequence(routeStop.getSequence());
-        response.setDistanceFromStart(routeStop.getDistanceFromStart());
-        return response;
-    }
-
-    private RouteStopResponse mapToResponse(RouteStop routeStop) {
-        RouteStopResponse response = new RouteStopResponse();
-        response.setStopName(routeStop.getStop().getName());
-        response.setRouteId(routeStop.getRoute().getRouteId());
-        response.setStopId(routeStop.getStop().getStopId());
-        response.setSequence(routeStop.getSequence());
-        response.setDistanceFromStart(routeStop.getDistanceFromStart());
-        return response;
-    }
-
-    /**
-     * Internal endpoint for yugo-routing graph build.
-     * Returns every route-stop entry with full stop coordinates and distanceFromPrevKm.
-     */
-    public List<RouteStopDetailResponse> getAllRouteStopsDetailed() {
-        List<Route> routes = routeRepository.findAll();
-        List<RouteStopDetailResponse> result = new ArrayList<>();
-
-        for (Route route : routes) {
-            List<RouteStop> stops = routeStopRepository.findByRouteIdOrderBySequence(route.getRouteId());
-            BigDecimal prevDist = BigDecimal.ZERO;
-
-            for (int i = 0; i < stops.size(); i++) {
-                RouteStop rs = stops.get(i);
-                BigDecimal distFromStart = rs.getDistanceFromStart() != null ? rs.getDistanceFromStart() : BigDecimal.ZERO;
-                double distFromPrevKm = i == 0 ? 0.0 : distFromStart.subtract(prevDist).doubleValue();
-                prevDist = distFromStart;
-
-                double lat = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getY() : 0.0;
-                double lon = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getX() : 0.0;
-
-                result.add(RouteStopDetailResponse.builder()
-                        .routeId(route.getRouteId())
-                        .routeCode(route.getCode())
-                        .stopId(rs.getStop().getStopId())
-                        .stopName(rs.getStop().getName())
-                        .lat(lat)
-                        .lon(lon)
-                        .sequence(rs.getSequence() != null ? rs.getSequence() : i)
-                        .distanceFromPrevKm(distFromPrevKm)
-                        .build());
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Internal endpoint for yugo-tracking segment detection.
-     * Returns stops for a route with their GPS coordinates.
-     */
-    public List<RouteStopDetailResponse> getStopsDetailedByRoute(UUID routeId) {
-        List<RouteStop> stops = routeStopRepository.findByRouteIdOrderBySequence(routeId);
-        BigDecimal prevDist = BigDecimal.ZERO;
-        List<RouteStopDetailResponse> result = new ArrayList<>();
-
-        for (int i = 0; i < stops.size(); i++) {
-            RouteStop rs = stops.get(i);
-            BigDecimal distFromStart = rs.getDistanceFromStart() != null ? rs.getDistanceFromStart() : BigDecimal.ZERO;
-            double distFromPrevKm = i == 0 ? 0.0 : distFromStart.subtract(prevDist).doubleValue();
-            prevDist = distFromStart;
-
-            double lat = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getY() : 0.0;
-            double lon = rs.getStop().getLocation() != null ? rs.getStop().getLocation().getX() : 0.0;
-
-            result.add(RouteStopDetailResponse.builder()
-                    .routeId(rs.getRoute().getRouteId())
-                    .routeCode(rs.getRoute().getCode())
-                    .stopId(rs.getStop().getStopId())
-                    .stopName(rs.getStop().getName())
-                    .lat(lat)
-                    .lon(lon)
-                    .sequence(rs.getSequence() != null ? rs.getSequence() : i)
-                    .distanceFromPrevKm(distFromPrevKm)
-                    .build());
-        }
-        return result;
     }
 
     public void removeStopFromRoute(UUID routeId, UUID stopId) {
@@ -197,9 +90,7 @@ public class RouteStopService {
 
         if (req.getSequence() != null) {
             boolean seqTaken = routeStopRepository.existsByRouteIdAndSequenceAndStopNot(routeId, req.getSequence(), stopId);
-            if (seqTaken) {
-                throw new ValidationException("Sequence " + req.getSequence() + " already used by another stop on this route");
-            }
+            if (seqTaken) throw new ValidationException("Sequence " + req.getSequence() + " already used by another stop on this route");
             rs.setSequence(req.getSequence());
         }
         if (req.getDistanceFromStart() != null) {
@@ -210,14 +101,40 @@ public class RouteStopService {
         return mapToResponse(rs);
     }
 
-    public RouteWithStopsResponse getRouteStopsByRouteId(UUID routeId) {
-        Route route = routeRepository.findById(routeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Route not found"));
+    private double resolveDistance(AddStopToRouteRequest req, Route route, Stop stop) {
+        if (req.getDistanceFromStart() != null) return req.getDistanceFromStart();
+        if (route.getPath() != null && stop.getLocation() != null) {
+            try {
+                String sql = """
+                    SELECT ST_Length(
+                        ST_LineSubstring(
+                            ST_GeomFromWKB(:path, 4326),
+                            0,
+                            ST_LineLocatePoint(ST_GeomFromWKB(:path, 4326), ST_GeomFromWKB(:point, 4326))
+                        )::geography
+                    ) / 1000.0
+                    """;
+                org.locationtech.jts.io.WKBWriter writer = new org.locationtech.jts.io.WKBWriter();
+                MapSqlParameterSource params = new MapSqlParameterSource()
+                        .addValue("path", writer.write(route.getPath()))
+                        .addValue("point", writer.write(stop.getLocation()));
+                Double dist = jdbc.queryForObject(sql, params, Double.class);
+                return dist != null ? dist : 0.0;
+            } catch (Exception ignored) {}
+        }
+        return 0.0;
+    }
 
-        List<RouteStopResponse> stops = routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
-                .map(this::mapToCommonResponse)
-                .collect(Collectors.toList());
-
-        return new RouteWithStopsResponse(RouteMapper.fromEntity(route), stops);
+    private RouteStopResponse mapToResponse(RouteStop rs) {
+        Stop stop = rs.getStop();
+        return RouteStopResponse.builder()
+                .stopId(stop.getStopId())
+                .stopCode(stop.getCode())
+                .stopName(stop.getName())
+                .latitude(stop.getLocation() != null ? stop.getLocation().getY() : null)
+                .longitude(stop.getLocation() != null ? stop.getLocation().getX() : null)
+                .sequence(rs.getSequence())
+                .distanceFromStart(rs.getDistanceFromStart() != null ? rs.getDistanceFromStart().doubleValue() : null)
+                .build();
     }
 }
