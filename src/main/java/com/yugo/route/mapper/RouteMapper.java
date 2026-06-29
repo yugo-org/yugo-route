@@ -1,6 +1,7 @@
 package com.yugo.route.mapper;
 
 import com.yugo.common.dto.route.RouteResponse;
+import com.yugo.route.dto.response.RouteSummaryResponse;
 import com.yugo.route.model.Route;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
@@ -17,6 +18,16 @@ public class RouteMapper {
                 .flatFare(route.getFlatFare())
                 .farePerKm(route.getFarePerKm())
                 .path(toGeoJson(route.getPath()))
+                .build();
+    }
+
+    public static RouteSummaryResponse toSummary(Route route) {
+        return RouteSummaryResponse.builder()
+                .routeId(route.getRouteId())
+                .code(route.getCode())
+                .name(route.getName())
+                .stopCount(0)
+                .active(route.getIsActive())
                 .build();
     }
 

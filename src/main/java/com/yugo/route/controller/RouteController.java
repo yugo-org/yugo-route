@@ -5,6 +5,7 @@ import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.route.dto.request.UpdateRouteRequest;
 import com.yugo.route.dto.request.filter.RouteFilterRequest;
+import com.yugo.route.dto.response.RouteSummaryResponse;
 import com.yugo.route.service.RouteService;
 import com.yugo.route.service.RouteStopService;
 import feign.Response;
@@ -42,7 +43,7 @@ public class RouteController {
 
     @GetMapping
     @Operation(summary = "List all routes with pagination", description = "Returns all transport routes. Public.")
-    public ResponseEntity<Page<RouteResponse>> getAllRoutes(
+    public ResponseEntity<Page<RouteSummaryResponse>> getAllRoutes(
             @PageableDefault(size = 20, sort = "code", direction = Sort.Direction.ASC) Pageable pageable,
             @ModelAttribute RouteFilterRequest filter) {
 

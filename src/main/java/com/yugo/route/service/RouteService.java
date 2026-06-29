@@ -4,6 +4,7 @@ import com.yugo.common.dto.route.CreateRouteRequest;
 import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.dto.request.UpdateRouteRequest;
 import com.yugo.route.dto.request.filter.RouteFilterRequest;
+import com.yugo.route.dto.response.RouteSummaryResponse;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.Route;
@@ -52,17 +53,12 @@ public class RouteService {
         return RouteMapper.fromEntity(route);
     }
 
-    public Page<RouteResponse> getAllRoutes(Pageable pageable, RouteFilterRequest filter) {
+    public Page<RouteSummaryResponse> getAllRoutes(Pageable pageable, RouteFilterRequest filter) {
         Specification<Route> spec = RouteSpecification.withFilter(filter);
         return routeRepository.findAll(spec, pageable)
-                .map(RouteMapper::fromEntity);  // Page has .map() built in
+                .map(RouteMapper::toSummary);  // Page has .map() built in
     }
 
-    public List<StopDTO> getRouteStops(UUID routeId) {
-        return routeStopRepository.findByRouteIdOrderBySequence(routeId).stream()
-                .map(routeStop -> convertStopToResponse(routeStop.getStop()))
-                .collect(Collectors.toList());
-    }
 
     @Transactional(readOnly = true)
     public RouteResponse getRouteById(UUID routeId) {
