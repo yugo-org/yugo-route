@@ -161,14 +161,12 @@ public class StopService {
         String orderBy = resolveOrderBy(pageable.getSort());
 
         // 4. Data query — with LIMIT/OFFSET
-        String dataSql = """
-            SELECT stop_id, code, name, landmark, stop_class,
-                   ST_AsBinary(location) as location
-            FROM stops
-            """ + whereClause + """
-             ORDER BY """ + orderBy + """
-             LIMIT :limit OFFSET :offset
-            """;
+        String dataSql = "SELECT stop_id, code, name, landmark, stop_class, " +
+                "ST_AsBinary(location) as location " +
+                "FROM stops " +
+                whereClause +
+                " ORDER BY " + orderBy +
+                " LIMIT :limit OFFSET :offset";
 
         params.addValue("limit", pageable.getPageSize());
         params.addValue("offset", pageable.getOffset());   // page * size
