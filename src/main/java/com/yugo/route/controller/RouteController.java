@@ -4,14 +4,21 @@ import com.yugo.common.dto.route.CreateRouteRequest;
 import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.route.dto.request.UpdateRouteRequest;
+import com.yugo.route.dto.request.filter.RouteFilterRequest;
 import com.yugo.route.service.RouteService;
 import com.yugo.route.service.RouteStopService;
+import feign.Response;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,9 +41,12 @@ public class RouteController {
     }
 
     @GetMapping
-    @Operation(summary = "List all routes", description = "Returns all transport routes. Public.")
-    public List<RouteResponse> getAllRoutes() {
-        return routeService.getAllRoutes();
+    @Operation(summary = "List all routes with pagination", description = "Returns all transport routes. Public.")
+    public ResponseEntity<Page<RouteResponse>> getAllRoutes(
+            @PageableDefault(size = 20, sort = "code", direction = Sort.Direction.ASC) Pageable pageable,
+            @ModelAttribute RouteFilterRequest filter) {
+
+        return ResponseEntity.ok(routeService.getAllRoutes(pageable, filter));
     }
 
     @GetMapping("/{routeId}")
@@ -68,9 +78,12 @@ public class RouteController {
     }
 
     @GetMapping("/with-stops")
-    @Operation(summary = "Get all routes with stops", description = "Returns all routes with their ordered stop list. Public.")
-    public List<RouteWithStopsResponse> getRoutesWithStops() {
-        return routeStopService.getRoutesWithStops();
+    @Operation(summary = "Get all routes with stops")
+    public ResponseEntity<Page<RouteWithStopsResponse>> getRoutesWithStops(
+            @PageableDefault(size = 20, sort = "code", direction = Sort.Direction.ASC) Pageable pageable,
+            @ModelAttribute RouteFilterRequest filter) {
+
+        return ResponseEntity.ok(routeStopService.getRoutesWithStops(pageable, filter));
     }
 
     @GetMapping("/{routeId}/with-stops")

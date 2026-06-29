@@ -2,6 +2,7 @@ package com.yugo.route.service;
 
 import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.dto.request.UpdateStopRequest;
+import com.yugo.route.dto.request.filter.StopFilterRequest;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.model.Stop;
 import com.yugo.route.repository.RouteStopRepository;
@@ -9,21 +10,27 @@ import com.yugo.route.repository.StopRepository;
 import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Pageable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.io.WKBReader;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.util.StringUtils;
 
 import java.sql.SQLException;
+import java.util.stream.Collectors;
+
+import static org.hibernate.spatial.SpatialFunction.filter;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +38,13 @@ public class StopService {
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
     private final StopRepository stopRepository;
     private final RouteStopRepository routeStopRepository;
+
+    private static final Map<String, String> SORTABLE_COLUMNS = Map.of(
+            "code", "code",
+            "name", "name",
+            "stopClass", "stop_class",
+            "detectionRadius", "detection_radius"
+    );
 
     private static final RowMapper<Stop> stopRowMapper = (rs, rowNum) -> {
         Stop stop = new Stop();
@@ -115,9 +129,54 @@ public class StopService {
         }
     }
 
-    public List<StopDTO> getAllStops() {
-        String sql = "SELECT stop_id, code, name, landmark, stop_class, ST_AsBinary(location) as location FROM stops ORDER BY code";
-        return namedParameterJdbcTemplate.query(sql, stopDtoRowMapper);
+    public Page<StopDTO> getAllStops(Pageable pageable, StopFilterRequest filter) {
+
+        // 1. Build WHERE clauses dynamically
+        List<String> conditions = new ArrayList<>();
+        MapSqlParameterSource params = new MapSqlParameterSource();
+
+        if (StringUtils.hasText(filter.getName())) {
+            conditions.add("LOWER(name) LIKE LOWER(:name)");
+            params.addValue("name", "%" + filter.getName() + "%");
+        }
+        if (StringUtils.hasText(filter.getCode())) {
+            conditions.add("LOWER(code) LIKE LOWER(:code)");
+            params.addValue("code", "%" + filter.getCode() + "%");
+        }
+        if (StringUtils.hasText(filter.getStopClass())) {
+            conditions.add("stop_class = :stopClass");
+            params.addValue("stopClass", filter.getStopClass());
+        }
+
+        String whereClause = conditions.isEmpty()
+                ? ""
+                : "WHERE " + String.join(" AND ", conditions);
+
+        // 2. COUNT query — same WHERE, no LIMIT/OFFSET
+        String countSql = "SELECT COUNT(*) FROM stops " + whereClause;
+        Long total = namedParameterJdbcTemplate.queryForObject(countSql, params, Long.class);
+        if (total == null) total = 0L;
+
+        // 3. Resolve ORDER BY from Pageable safely (whitelist to avoid SQL injection)
+        String orderBy = resolveOrderBy(pageable.getSort());
+
+        // 4. Data query — with LIMIT/OFFSET
+        String dataSql = """
+            SELECT stop_id, code, name, landmark, stop_class,
+                   ST_AsBinary(location) as location
+            FROM stops
+            """ + whereClause + """
+             ORDER BY """ + orderBy + """
+             LIMIT :limit OFFSET :offset
+            """;
+
+        params.addValue("limit", pageable.getPageSize());
+        params.addValue("offset", pageable.getOffset());   // page * size
+
+        List<StopDTO> content = namedParameterJdbcTemplate.query(dataSql, params, stopDtoRowMapper);
+
+        // 5. Wrap into Page
+        return new PageImpl<>(content, pageable, total);
     }
 
     public StopDTO getById(UUID stopId) {
@@ -207,4 +266,23 @@ public class StopService {
         }
         stopRepository.deleteById(stopId);
     }
+
+
+    private String resolveOrderBy(Sort sort) {
+        if (sort.isUnsorted()) {
+            return "code ASC"; // default
+        }
+
+        return sort.stream()
+                .map(order -> {
+                    String column = SORTABLE_COLUMNS.get(order.getProperty());
+                    if (column == null) {
+                        throw new IllegalArgumentException("Cannot sort by field: " + order.getProperty());
+                    }
+                    return column + " " + (order.isAscending() ? "ASC" : "DESC");
+                })
+                .collect(Collectors.joining(", "));
+    }
+
+
 }

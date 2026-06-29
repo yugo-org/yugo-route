@@ -2,6 +2,7 @@ package com.yugo.route.controller;
 
 import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.dto.request.UpdateStopRequest;
+import com.yugo.route.dto.request.filter.StopFilterRequest;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.model.Stop;
 import com.yugo.route.service.StopService;
@@ -11,8 +12,13 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,9 +44,13 @@ public class StopController {
     }
 
     @GetMapping
-    @Operation(summary = "List all stops", description = "Returns all bus stops ordered by code. Public.")
-    public List<StopDTO> getAllStops() {
-        return stopService.getAllStops();
+    @Operation(summary = "List all stops with pagination and filters", description = "Returns all bus stops ordered by code. Public.")
+    public ResponseEntity<Page<StopDTO>> getAllStops(
+            @PageableDefault(size = 20, sort = "code", direction = Sort.Direction.ASC) Pageable pageable,
+            @ModelAttribute(name = "filter") StopFilterRequest filter
+
+            ) {
+        return ResponseEntity.ok(stopService.getAllStops(pageable, filter));
     }
 
     @GetMapping("/{stopId}")

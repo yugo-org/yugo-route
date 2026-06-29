@@ -3,12 +3,14 @@ package com.yugo.route.service;
 import com.yugo.common.dto.route.CreateRouteRequest;
 import com.yugo.common.dto.route.StopDTO;
 import com.yugo.route.dto.request.UpdateRouteRequest;
+import com.yugo.route.dto.request.filter.RouteFilterRequest;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.Route;
 import com.yugo.route.model.Stop;
 import com.yugo.route.repository.RouteRepository;
 import com.yugo.route.repository.RouteStopRepository;
+import com.yugo.route.spec.RouteSpecification;
 import jakarta.validation.ValidationException;
 import com.yugo.common.dto.route.RouteResponse;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,9 @@ import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,10 +52,10 @@ public class RouteService {
         return RouteMapper.fromEntity(route);
     }
 
-    public List<RouteResponse> getAllRoutes() {
-        return routeRepository.findAll().stream()
-                .map(RouteMapper::fromEntity)
-                .collect(Collectors.toList());
+    public Page<RouteResponse> getAllRoutes(Pageable pageable, RouteFilterRequest filter) {
+        Specification<Route> spec = RouteSpecification.withFilter(filter);
+        return routeRepository.findAll(spec, pageable)
+                .map(RouteMapper::fromEntity);  // Page has .map() built in
     }
 
     public List<StopDTO> getRouteStops(UUID routeId) {

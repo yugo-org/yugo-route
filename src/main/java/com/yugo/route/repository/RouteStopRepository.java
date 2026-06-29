@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,4 +32,7 @@ public interface RouteStopRepository extends JpaRepository<RouteStop, RouteStop.
 
     @Query("SELECT COUNT(rs) > 0 FROM RouteStop rs WHERE rs.route.routeId = :routeId AND rs.sequence = :sequence AND rs.stop.stopId <> :excludeStopId")
     boolean existsByRouteIdAndSequenceAndStopNot(@Param("routeId") UUID routeId, @Param("sequence") Integer sequence, @Param("excludeStopId") UUID excludeStopId);
+
+    // CORRECT — traverse route → routeId
+    List<RouteStop> findByRouteRouteIdInOrderByRouteRouteIdAscSequenceAsc(Collection<UUID> routeIds);
 }

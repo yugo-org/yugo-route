@@ -5,18 +5,23 @@ import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.common.dto.route.RouteWithStopsResponse;
 import com.yugo.common.dto.route.RouteStopResponse;
 import com.yugo.route.dto.request.UpdateRouteStopRequest;
+import com.yugo.route.dto.request.filter.RouteFilterRequest;
 import com.yugo.route.dto.response.RouteStopDetailResponse;
 import com.yugo.route.exception.ResourceNotFoundException;
 import com.yugo.route.mapper.RouteMapper;
 import com.yugo.route.model.*;
 import com.yugo.route.repository.*;
+import com.yugo.route.spec.RouteSpecification;
 import jakarta.validation.ValidationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -57,23 +62,38 @@ public class RouteStopService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional
-    public List<RouteWithStopsResponse> getRoutesWithStops() {
-        List<Route> routes = routeRepository.findAll();
-        if (routes.isEmpty()) {
-            return null;
+    @Transactional(readOnly = true)
+    public Page<RouteWithStopsResponse> getRoutesWithStops(Pageable pageable, RouteFilterRequest filter) {
+
+        // 1. Paginated + filtered route fetch
+        Page<Route> routePage = routeRepository.findAll(
+                RouteSpecification.withFilter(filter), pageable);
+
+        if (routePage.isEmpty()) {
+            return Page.empty(pageable);
         }
 
-        return routes.stream()
-                .map(route -> {
-                    RouteResponse routeResponse = RouteMapper.fromEntity(route);
-                    List<RouteStopResponse> stops = routeStopRepository.findByRouteIdOrderBySequence(route.getRouteId())
-                            .stream()
-                            .map(this::mapToCommonResponse) // returns com.yugo.common.dto.route.RouteStopResponse
-                            .collect(Collectors.toList());
-                    return new RouteWithStopsResponse(routeResponse, stops);
-                })
-                .collect(Collectors.toList());
+        // 2. Collect route IDs from this page only
+        List<UUID> routeIds = routePage.getContent().stream()
+                .map(Route::getRouteId)
+                .toList();
+
+        // 3. ONE query for all stops across all routes on this page
+        List<RouteStop> allStops = routeStopRepository
+                .findByRouteRouteIdInOrderByRouteRouteIdAscSequenceAsc(routeIds);
+
+        // 4. Group stops by routeId
+        Map<UUID, List<RouteStopResponse>> stopsByRoute = allStops.stream()
+                .collect(Collectors.groupingBy(
+                        rs -> rs.getRoute().getRouteId(),   // navigate through the Route object
+                        Collectors.mapping(this::mapToCommonResponse, Collectors.toList())
+                ));
+
+        // 5. Map to response, preserving page metadata
+        return routePage.map(route -> new RouteWithStopsResponse(
+                RouteMapper.fromEntity(route),
+                stopsByRoute.getOrDefault(route.getRouteId(), List.of())
+        ));
     }
 
     private RouteStopResponse mapToCommonResponse(RouteStop routeStop) {
