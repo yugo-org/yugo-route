@@ -8,7 +8,7 @@ import org.locationtech.jts.geom.LineString;
 
 public class RouteMapper {
 
-    public static RouteResponse fromEntity(Route route) {
+    public static RouteResponse fromEntity(Route route, int stopCount) {
         return RouteResponse.builder()
                 .routeId(route.getRouteId())
                 .code(route.getCode())
@@ -18,15 +18,17 @@ public class RouteMapper {
                 .flatFare(route.getFlatFare())
                 .farePerKm(route.getFarePerKm())
                 .path(toGeoJson(route.getPath()))
+                .isActive(route.getIsActive())
+                .stopCount(stopCount)
                 .build();
     }
 
-    public static RouteSummaryResponse toSummary(Route route) {
+    public static RouteSummaryResponse toSummary(Route route, int stopCount) {
         return RouteSummaryResponse.builder()
                 .routeId(route.getRouteId())
                 .code(route.getCode())
                 .name(route.getName())
-                .stopCount(0)
+                .stopCount(stopCount)
                 .active(route.getIsActive())
                 .build();
     }

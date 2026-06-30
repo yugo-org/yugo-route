@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -50,21 +51,29 @@ public class RouteService {
         Route route = modelMapper.map(request, Route.class);
         route = routeRepository.save(route);
         log.info("Created route: {}", route.getCode());
-        return RouteMapper.fromEntity(route);
+        return RouteMapper.fromEntity(route, 0);
     }
 
     public Page<RouteSummaryResponse> getAllRoutes(Pageable pageable, RouteFilterRequest filter) {
         Specification<Route> spec = RouteSpecification.withFilter(filter);
-        return routeRepository.findAll(spec, pageable)
-                .map(RouteMapper::toSummary);  // Page has .map() built in
-    }
+        Page<Route> page = routeRepository.findAll(spec, pageable);
 
+        List<UUID> routeIds = page.getContent().stream().map(Route::getRouteId).toList();
+        Map<UUID, Integer> counts = routeStopRepository.countByRouteIds(routeIds).stream()
+                .collect(Collectors.toMap(
+                        row -> (UUID) row[0],
+                        row -> ((Long) row[1]).intValue()
+                ));
+
+        return page.map(r -> RouteMapper.toSummary(r, counts.getOrDefault(r.getRouteId(), 0)));
+    }
 
     @Transactional(readOnly = true)
     public RouteResponse getRouteById(UUID routeId) {
-        return routeRepository.findById(routeId)
-                .map(RouteMapper::fromEntity)
+        Route route = routeRepository.findById(routeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Route not found: " + routeId));
+        int stopCount = routeStopRepository.countByRouteRouteId(routeId);
+        return RouteMapper.fromEntity(route, stopCount);
     }
 
     @Transactional
@@ -95,7 +104,7 @@ public class RouteService {
 
         route = routeRepository.save(route);
         log.info("Updated route {}: {}", routeId, route.getCode());
-        return RouteMapper.fromEntity(route);
+        return RouteMapper.fromEntity(route, routeStopRepository.countByRouteRouteId(routeId));
     }
 
     @Transactional
@@ -105,7 +114,7 @@ public class RouteService {
         route.setIsActive(active);
         route = routeRepository.save(route);
         log.info("Route {} set active={}", routeId, active);
-        return RouteMapper.fromEntity(route);
+        return RouteMapper.fromEntity(route, routeStopRepository.countByRouteRouteId(routeId));
     }
 
     private LineString buildLineString(List<List<Double>> coords) {
