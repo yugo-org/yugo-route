@@ -127,7 +127,10 @@ public class RouteStopService {
 
     private RouteStopResponse mapToResponse(RouteStop rs) {
         Stop stop = rs.getStop();
+        Route route = rs.getRoute();
         return RouteStopResponse.builder()
+                .routeId(route.getRouteId())
+                .routeCode(route.getCode())
                 .stopId(stop.getStopId())
                 .stopCode(stop.getCode())
                 .stopName(stop.getName())
@@ -136,5 +139,11 @@ public class RouteStopService {
                 .sequence(rs.getSequence())
                 .distanceFromStart(rs.getDistanceFromStart() != null ? rs.getDistanceFromStart().doubleValue() : null)
                 .build();
+    }
+
+    public List<RouteStopResponse> getAllRouteStops() {
+        return routeStopRepository.findAllWithRouteAndStop().stream()
+                .map(this::mapToResponse)
+                .toList();
     }
 }

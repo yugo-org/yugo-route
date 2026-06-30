@@ -22,6 +22,12 @@ import java.util.UUID;
 public class RouteStopController {
     private final RouteStopService routeStopService;
 
+    @GetMapping("/stops")
+    @Operation(hidden = true)
+    public List<RouteStopResponse> getAllRouteStops() {
+        return routeStopService.getAllRouteStops();
+    }
+
     @GetMapping("/{routeId}/stops")
     @Operation(
             summary = "Get stops for a route",
