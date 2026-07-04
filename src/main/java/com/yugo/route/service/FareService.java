@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -61,11 +62,23 @@ public class FareService {
             return route.getFlatFare();
         }
 
-        // DISTANCE mode
+        // DISTANCE mode — prefer the tiered fare_segments table (realistic capped fares);
+        // it holds a fare for every stop pair on the route. Look up in both orders since the
+        // table stores one direction per pair.
+        Optional<FareSegment> seg = fareSegmentRepository
+                .findByRouteIdAndFromStopIdAndToStopId(routeId, fromStopId, toStopId);
+        if (seg.isEmpty()) {
+            seg = fareSegmentRepository
+                    .findByRouteIdAndFromStopIdAndToStopId(routeId, toStopId, fromStopId);
+        }
+        if (seg.isPresent()) {
+            return seg.get().getFare();
+        }
+
+        // Fallback: base_fare + distance × fare_per_km (used when no segment row exists)
         if (fromStop.getDistanceFromStart() == null || toStop.getDistanceFromStart() == null) {
             throw new NullValueException("Distance from start is not set for one or both stops.");
         }
-
         BigDecimal farePerKm = route.getFarePerKm() != null ? route.getFarePerKm() : BigDecimal.valueOf(2.50);
         BigDecimal distance = toStop.getDistanceFromStart().subtract(fromStop.getDistanceFromStart()).abs();
         return route.getBaseFare().add(distance.multiply(farePerKm));

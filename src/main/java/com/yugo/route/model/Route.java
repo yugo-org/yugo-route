@@ -76,6 +76,9 @@ public class Route {
     @Schema(description = "Route polyline as PostGIS LineString — use ST_AsGeoJSON to retrieve as GeoJSON")
     private LineString path;
 
+    @Column(name = "operator_name")
+    private String operatorName;
+
     @CreatedDate
     private Instant createdAt;
 }

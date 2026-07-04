@@ -131,6 +131,7 @@ public class RouteStopService {
         return RouteStopResponse.builder()
                 .routeId(route.getRouteId())
                 .routeCode(route.getCode())
+                .operatorName(route.getOperatorName())
                 .stopId(stop.getStopId())
                 .stopCode(stop.getCode())
                 .stopName(stop.getName())
