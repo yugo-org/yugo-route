@@ -4,7 +4,9 @@ import com.yugo.common.dto.route.CreateRouteRequest;
 import com.yugo.common.dto.route.RouteResponse;
 import com.yugo.route.dto.request.UpdateRouteRequest;
 import com.yugo.route.dto.request.filter.RouteFilterRequest;
+import com.yugo.route.dto.NearbyRouteDTO;
 import com.yugo.route.dto.response.RouteSummaryResponse;
+import com.yugo.route.repository.custom.CustomRouteRepository;
 import com.yugo.route.service.RouteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -27,6 +29,17 @@ import java.util.UUID;
 @Tag(name = "Routes", description = "Public route data and admin route management.")
 public class RouteController {
     private final RouteService routeService;
+    private final CustomRouteRepository customRouteRepository;
+
+    @GetMapping("/nearby")
+    @Operation(summary = "Find nearby routes",
+               description = "Active routes whose path passes closest to a GPS coordinate, nearest first. Public.")
+    public java.util.List<NearbyRouteDTO> getNearbyRoutes(
+            @RequestParam double lat,
+            @RequestParam double lon,
+            @RequestParam(defaultValue = "5") int limit) {
+        return customRouteRepository.findNearbyRoutes(lat, lon, Math.min(Math.max(limit, 1), 50));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
