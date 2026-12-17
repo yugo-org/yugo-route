@@ -9,6 +9,8 @@ Routes, stops and fares for Kathmandu bus lines.
 
 `yugo-route` is the source of truth for Yugo's transit network. [yugo-trip](https://github.com/yugo-org/yugo-trip), [yugo-journey-planner](https://github.com/yugo-org/yugo-journey-planner) and [yugo-tracking](https://github.com/yugo-org/yugo-tracking) read stops and routes from it, and fares are calculated here. Flyway migrations include Kathmandu route seed data.
 
+[Yugo overview](https://github.com/yugo-org) · [Architecture](https://github.com/yugo-org#architecture) · [Run the platform](https://github.com/yugo-org/yugo-infra)
+
 ## Architecture
 
 ```mermaid
