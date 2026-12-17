@@ -7,7 +7,7 @@ Routes, stops and fares for Kathmandu bus lines.
 ![PostGIS](https://img.shields.io/badge/PostGIS-4169E1?logo=postgresql&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-`yugo-route` is the source of truth for Yugo's transit network. [yugo-trip](https://github.com/yugo-org/yugo-trip), [yugo-routing](https://github.com/yugo-org/yugo-routing) and [yugo-tracking](https://github.com/yugo-org/yugo-tracking) read stops and routes from it, and fares are calculated here. Flyway migrations include Kathmandu route seed data.
+`yugo-route` is the source of truth for Yugo's transit network. [yugo-trip](https://github.com/yugo-org/yugo-trip), [yugo-journey-planner](https://github.com/yugo-org/yugo-journey-planner) and [yugo-tracking](https://github.com/yugo-org/yugo-tracking) read stops and routes from it, and fares are calculated here. Flyway migrations include Kathmandu route seed data.
 
 ## Architecture
 
