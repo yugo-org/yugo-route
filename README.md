@@ -1,89 +1,100 @@
 # yugo-route
 
-Route management service for Yugo, built with Spring Boot.
+Routes, stops and fares for Kathmandu bus lines.
+
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white)
+![PostGIS](https://img.shields.io/badge/PostGIS-4169E1?logo=postgresql&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
+
+`yugo-route` is the source of truth for Yugo's transit network. [yugo-trip](https://github.com/yugo-org/yugo-trip), [yugo-journey-planner](https://github.com/yugo-org/yugo-journey-planner) and [yugo-tracking](https://github.com/yugo-org/yugo-tracking) read stops and routes from it, and fares are calculated here. Flyway migrations include Kathmandu route seed data.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Client apps] --> R[yugo-route]
+    T[yugo-trip] -->|stops, fares| R
+    G[yugo-routing] -->|route stops, geometry, fares| R
+    K[yugo-tracking] -->|route stops| R
+    R --> DB[(PostGIS)]
+```
 
 ## Features
 
-- Manage and query routes, stops, and fares
-- PostgreSQL database integration
-- RESTful API
+- Route, stop and route-stop management (writes require the `ADMIN` role)
+- Nearest stop and nearby route lookups with PostGIS
+- Flat or distance-based fares, using per-stop-pair fare segments with a per-km fallback
+- 45% discount for `STUDENT`, `SENIOR` and `DISABLED` rider types
+- Stop import from CSV (`routes.csv` is a sample with the expected columns)
 
-## Requirements
+## Tech stack
 
-- Java 17+
-- Maven 3.8+
-- PostgreSQL
+Java 21, Spring Boot 3.5, Spring Data JPA, Hibernate Spatial, PostGIS, Flyway, Spring Security, Eureka, springdoc-openapi.
 
-## Setup
+## Getting started
 
-1. Clone the repository:
-```
-git clone https://github.com/your-org/yugo-route.git
-cd yugo-route
-```
+### Prerequisites
 
-2. Configure your database in `src/main/resources/application.properties`:
-   ```
-spring.datasource.url=jdbc:postgresql://localhost:5432/yugo
-spring.datasource.username=youruser
-spring.datasource.password=yourpassword
-   ```
+- JDK 21 and Maven (for `yugo-commons`)
+- PostgreSQL with PostGIS
 
-3. Build and run:
-```
-mvn clean install
-mvn spring-boot:run
-```
+### Configuration
 
-## API Endpoints
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://.../yugodb?currentSchema=yugo_route,public` (see config) | JDBC URL |
+| `DB_USERNAME` | required | Database user |
+| `DB_PASSWORD` | required | Database password |
+| `EUREKA_HOST` | `yugo-eureka` | Eureka host |
+| `EUREKA_USER / EUREKA_PASSWORD` | set your own | Eureka credentials |
 
-### Route Controller
-| Method | Endpoint           | Description                | Request Body           | Response         |
-|--------|--------------------|----------------------------|-----------------------|------------------|
-| GET    | `/api/routes`      | List all routes            | -                     | List<Route>      |
-| POST   | `/api/routes`      | Create a new route         | CreateRouteRequest    | Route            |
-
-### Stop Controller
-| Method | Endpoint                   | Description                        | Request Params / Body         | Response         |
-|--------|----------------------------|------------------------------------|------------------------------|------------------|
-| GET    | `/api/stops`               | List all stops                     | -                            | List<Stop>       |
-| GET    | `/api/stops/nearest`       | Find nearest stop                  | lat, lon, [routeId] (query)  | Stop             |
-
-### Route Stop Controller
-| Method | Endpoint                              | Description                        | Request Body                | Response         |
-|--------|---------------------------------------|------------------------------------|-----------------------------|------------------|
-| GET    | `/api/routes/{routeId}/stops`         | List stops for a route             | -                           | List<RouteStop>  |
-| POST   | `/api/routes/{routeId}/stops`         | Add stop to a route                | AddStopToRouteRequest       | RouteStop        |
-
-### Fare Controller
-| Method | Endpoint                   | Description                        | Request Params (query)       | Response         |
-|--------|----------------------------|------------------------------------|------------------------------|------------------|
-| GET    | `/api/fares/calculate`     | Calculate fare between two stops   | routeId, fromStopId, toStopId| FareCalculation  |
-
-### Import Controller
-| Method | Endpoint                   | Description                        | Request Body                 | Response         |
-|--------|----------------------------|------------------------------------|------------------------------|------------------|
-| POST   | `/api/admin/import/stops`  | Import stops from CSV              | CSV data (raw string)        | ImportResult     |
-
-_Replace DTO/model names with your actual classes as needed._
-
-### Example Request
+### Run
 
 ```bash
-curl -X POST http://localhost:8080/api/routes \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Route 1", "start": "A", "end": "B"}'
+git clone https://github.com/yugo-org/yugo-commons
+git clone https://github.com/yugo-org/yugo-route
+(cd yugo-commons && mvn install -DskipTests)
+cd yugo-route
+./mvnw spring-boot:run
 ```
 
-## Development
+The service listens on port `8086`; Swagger UI is at `/docs`.
 
-- Use `mvn test` to run tests.
-- Use `mvn spring-boot:run` to start the application.
+The Dockerfile expects the parent directory as build context, with `yugo-commons` and `yugo-route` side by side:
+
+```bash
+docker build -f yugo-route/Dockerfile -t yugo-route .
+```
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/routes`, `/api/v1/routes/{routeId}` | List and view routes |
+| GET | `/api/v1/routes/nearby` | Active routes near a coordinate |
+| POST/PATCH | `/api/v1/routes` | Create, update, activate, deactivate |
+| GET/POST/PATCH/DELETE | `/api/v1/routes/{routeId}/stops` | Stops on a route |
+| GET/POST/PATCH/DELETE | `/api/v1/stops` | Stops (`/nearest` for lookup) |
+| GET | `/api/v1/fares/calculate?routeId=&fromStopId=&toStopId=&userType=` | Fare quote |
+| POST | `/api/v1/import/stops` | CSV stop import (admin) |
+
+## Project layout
+
+```
+src/main/java/com/yugo/route/
+  controller/  service/  repository/  model/
+  dto/  mapper/  spec/
+  config/  security/
+src/main/resources/
+  application.yml
+  db/migration/
+```
+
+## Part of Yugo
+
+Yugo is a smart public transit platform for Kathmandu: NFC/QR fare payment and live bus tracking. See all repositories at [github.com/yugo-org](https://github.com/yugo-org).
 
 ## License
 
-MIT
-
----
-
-_This README is now updated to reflect the actual API endpoints. For further details, review your controller classes._
+[MIT](LICENSE)
